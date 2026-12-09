@@ -8,7 +8,7 @@ module.exports = defineConfig({
   use: {
     baseURL: 'https://www.saucedemo.com',
     headless: true,
-    channel: 'chrome',
+    channel: process.env.CI ? undefined : 'chrome',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
