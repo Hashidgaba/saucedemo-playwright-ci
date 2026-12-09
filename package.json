@@ -1,0 +1,25 @@
+{
+  "name": "saucedemo-playwright-ci",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:report": "npx playwright show-report"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hashidgaba/saucedemo-playwright-ci.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Hashidgaba/saucedemo-playwright-ci/issues"
+  },
+  "homepage": "https://github.com/Hashidgaba/saucedemo-playwright-ci#readme",
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}

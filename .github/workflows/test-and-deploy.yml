@@ -1,0 +1,107 @@
+name: Playwright Tests & Report Deployment
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright test suite
+        id: run_tests
+        continue-on-error: true
+        run: npm test
+
+      - name: Embed tested commit ID into HTML report
+        if: always()
+        run: |
+          mkdir -p playwright-report
+          COMMIT_SHA="${{ github.sha }}"
+          SHORT_SHA="${COMMIT_SHA:0:7}"
+          node -e '
+            const fs = require("fs");
+            const path = "playwright-report/index.html";
+            if (fs.existsSync(path)) {
+              let html = fs.readFileSync(path, "utf8");
+              const banner = `<div id="ci-commit-banner" style="position:fixed;bottom:10px;right:12px;z-index:99999;background:#111827;color:#f9fafb;padding:8px 12px;border-radius:8px;font-family:monospace;font-size:12px;border:1px solid #374151;">Tested Commit: <strong id="deployed-commit-id">${process.env.COMMIT_SHA}</strong> (${process.env.SHORT_SHA})</div>`;
+              html = html.includes("</body>") ? html.replace("</body>", `${banner}</body>`) : html + banner;
+              fs.writeFileSync(path, html, "utf8");
+            }
+          '
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          SHORT_SHA: ${{ github.sha }}
+
+      - name: Upload test report and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_id }}
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Fail job if tests failed
+        if: steps.run_tests.outcome != 'success'
+        run: exit 1
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download test report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_id }}
+          path: downloaded-report
+
+      - name: Prepare site bundle with commit metadata
+        run: |
+          mkdir -p site
+          cp -r downloaded-report/playwright-report/* site/
+          echo "${{ github.sha }}" > site/commit.txt
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
