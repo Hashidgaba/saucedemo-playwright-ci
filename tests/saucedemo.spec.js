@@ -19,7 +19,7 @@ test('TC01: Sign in with a valid demo account', async ({ page }) => {
   await page.locator('[data-test="password"]').fill(PASSWORD);
   await page.locator('[data-test="login-button"]').click();
 
-  await expect(page).toHaveURL(/.*inventory\.html/);
+  await expect(page).toHaveURL(/wrong-url-for-ci-failure-test/);
   await expect(page.locator('.inventory_list')).toBeVisible();
 });
 
