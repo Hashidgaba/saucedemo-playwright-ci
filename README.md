@@ -1,1 +1,1 @@
-# saucedemo-playwright-ci
+# SauceDemo Playwright CI/CD Pipeline
